@@ -1,4 +1,4 @@
-name: Publish and verify Röst Local v0.3.0-rc1
+name: Verify published Röst Local v0.3.0-rc1
 
 on:
   push:
@@ -12,75 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Test, validate and package
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          ref: '0e163adf3d893f56aa9664400a2e0442b7e6def0'
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Test against local TCP simulator
-        run: npm test
-      - name: Assemble installation ZIP
-        run: |
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          GITHUB_REF_TYPE=tag GITHUB_REF_NAME="$TAG" bash scripts/package.sh
-      - name: Validate and build the unpacked app
-        run: |
-          mkdir -p "$RUNNER_TEMP/check"
-          unzip -q dist/*.zip -d "$RUNNER_TEMP/check"
-          (cd dist && sha256sum -c SHA256SUMS.txt)
-          cd "$RUNNER_TEMP/check/Rost"
-          npx --yes homey@4.10.0 app validate --level publish
-          npx --yes homey@4.10.0 app build
-      - name: Save tested package
-        uses: actions/upload-artifact@v6
-        with:
-          name: rost-local
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-
-  release:
-    name: Publish tagged package
-    if: github.ref == 'refs/heads/release/verify-v0.3.0-rc1' && !github.event.deleted
-    needs: check
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    concurrency: release-${{ github.ref }}
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: rost-local
-          path: dist
-      - name: Create GitHub Release
-        working-directory: dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sha256sum -c SHA256SUMS.txt
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$SOURCE"
-          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE"
-          fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
-          flags=()
-          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Röst Lokal $TAG" --generate-notes "${flags[@]}" \
-            "Rost-Lokal-${TAG#v}.zip" SHA256SUMS.txt
-
   verify:
     name: Download published assets and test on Windows
-    needs: release
     runs-on: windows-latest
     timeout-minutes: 12
     permissions:
@@ -101,7 +34,7 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
           sha256sum -c SHA256SUMS.txt
           sha256sum Rost-Lokal-0.3.0-rc1.zip
-          unzip -tq Rost-Lokal-0.3.0-rc1.zip
+          echo "f810e82efd562a7d1b8596493c6746cd22f5e8dd6773bdefb9958b58419736c3  Rost-Lokal-0.3.0-rc1.zip" | sha256sum -c -
       - name: Extract Windows package and check installer
         shell: pwsh
         run: |
