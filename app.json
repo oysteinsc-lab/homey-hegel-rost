@@ -1,0 +1,313 @@
+{
+  "id": "no.schjetne.rost",
+  "version": "0.3.0",
+  "compatibility": ">=12.4.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "no": "Röst Lokal",
+    "en": "Röst Local"
+  },
+  "description": {
+    "no": "Styr Hegel Röst over lokalnettet.",
+    "en": "Control a Hegel Röst over your local network."
+  },
+  "category": [
+    "music"
+  ],
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "brandColor": "#244658",
+  "author": {
+    "name": "Röst Local"
+  },
+  "capabilities": {
+    "rost_input": {
+      "type": "enum",
+      "title": {
+        "no": "Inngang",
+        "en": "Input"
+      },
+      "values": [
+        {
+          "id": "1",
+          "title": {
+            "no": "Balansert",
+            "en": "Balanced"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "no": "Analog 1",
+            "en": "Analog 1"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "no": "Analog 2",
+            "en": "Analog 2"
+          }
+        },
+        {
+          "id": "4",
+          "title": {
+            "no": "Koaksial",
+            "en": "Coaxial"
+          }
+        },
+        {
+          "id": "5",
+          "title": {
+            "no": "Optisk 1",
+            "en": "Optical 1"
+          }
+        },
+        {
+          "id": "6",
+          "title": {
+            "no": "Optisk 2",
+            "en": "Optical 2"
+          }
+        },
+        {
+          "id": "7",
+          "title": {
+            "no": "Optisk 3",
+            "en": "Optical 3"
+          }
+        },
+        {
+          "id": "8",
+          "title": {
+            "no": "USB",
+            "en": "USB"
+          }
+        },
+        {
+          "id": "9",
+          "title": {
+            "no": "Nettverk",
+            "en": "Network"
+          }
+        }
+      ],
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker"
+    },
+    "measure_rost_input": {
+      "type": "string",
+      "title": {
+        "no": "Aktiv inngang",
+        "en": "Active input"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
+    }
+  },
+  "flow": {
+    "actions": [
+      {
+        "id": "input",
+        "title": {
+          "no": "Velg inngang",
+          "en": "Select input"
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=rost"
+          },
+          {
+            "type": "dropdown",
+            "name": "source",
+            "title": {
+              "no": "Inngang",
+              "en": "Input"
+            },
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "no": "Balansert",
+                  "en": "Balanced"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "no": "Analog 1",
+                  "en": "Analog 1"
+                }
+              },
+              {
+                "id": "3",
+                "title": {
+                  "no": "Analog 2",
+                  "en": "Analog 2"
+                }
+              },
+              {
+                "id": "4",
+                "title": {
+                  "no": "Koaksial",
+                  "en": "Coaxial"
+                }
+              },
+              {
+                "id": "5",
+                "title": {
+                  "no": "Optisk 1",
+                  "en": "Optical 1"
+                }
+              },
+              {
+                "id": "6",
+                "title": {
+                  "no": "Optisk 2",
+                  "en": "Optical 2"
+                }
+              },
+              {
+                "id": "7",
+                "title": {
+                  "no": "Optisk 3",
+                  "en": "Optical 3"
+                }
+              },
+              {
+                "id": "8",
+                "title": {
+                  "no": "USB",
+                  "en": "USB"
+                }
+              },
+              {
+                "id": "9",
+                "title": {
+                  "no": "Nettverk",
+                  "en": "Network"
+                }
+              }
+            ]
+          }
+        ],
+        "titleFormatted": {
+          "en": "Select [[source]]",
+          "no": "Velg [[source]]"
+        }
+      },
+      {
+        "id": "refresh",
+        "title": {
+          "no": "Hent status",
+          "en": "Refresh status"
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=rost"
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "rost",
+      "name": {
+        "no": "Röst Lokal",
+        "en": "Röst Local"
+      },
+      "class": "speaker",
+      "connectivity": [
+        "lan"
+      ],
+      "capabilities": [
+        "onoff",
+        "volume_set",
+        "volume_mute",
+        "volume_down",
+        "volume_up",
+        "rost_input",
+        "measure_rost_input"
+      ],
+      "images": {
+        "small": "/drivers/rost/assets/images/small.png",
+        "large": "/drivers/rost/assets/images/large.png",
+        "xlarge": "/drivers/rost/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "address",
+          "navigation": {
+            "next": "list_devices"
+          }
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "id": "host",
+          "type": "text",
+          "label": {
+            "no": "Lokal IPv4-adresse",
+            "en": "Local IPv4 address"
+          },
+          "value": ""
+        },
+        {
+          "id": "limit",
+          "type": "number",
+          "label": {
+            "no": "Grense for volumøkning (%)",
+            "en": "Volume increase limit (%)"
+          },
+          "value": 60,
+          "min": 1,
+          "max": 99,
+          "step": 1
+        },
+        {
+          "id": "interval",
+          "type": "number",
+          "label": {
+            "no": "Sekunder mellom avlesninger",
+            "en": "Polling interval (seconds)"
+          },
+          "value": 10,
+          "min": 5,
+          "max": 120,
+          "step": 1
+        }
+      ],
+      "capabilitiesOptions": {
+        "volume_set": {
+          "step": 0.01
+        }
+      }
+    }
+  ]
+}

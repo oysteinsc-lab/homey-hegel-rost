@@ -1,0 +1,9 @@
+{
+  "name": "no.schjetne.rost",
+  "version": "0.3.0",
+  "private": true,
+  "main": "app.js",
+  "scripts": {
+    "test": "node --test test/*.js"
+  }
+}

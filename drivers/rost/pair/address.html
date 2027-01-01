@@ -1,0 +1,22 @@
+<form class="homey-form" id="rost-form">
+  <label class="homey-form-label" for="host">Hegel Röst · IPv4</label>
+  <input class="homey-form-input" id="host" required type="text" autocapitalize="off" autocomplete="off" placeholder="192.168.x.x">
+  <p id="notice" role="alert"></p>
+  <button class="homey-button-primary-full" id="probe" type="submit">Test / Connect</button>
+</form>
+<script>
+document.getElementById('rost-form').onsubmit = async event => {
+  event.preventDefault();
+  const button = document.getElementById('probe');
+  const notice = document.getElementById('notice');
+  button.disabled = true;
+  notice.textContent = '…';
+  try {
+    await Homey.emit('address', document.getElementById('host').value);
+    await Homey.showView('list_devices');
+  } catch (error) {
+    notice.textContent = error.message || String(error);
+    button.disabled = false;
+  }
+};
+</script>
