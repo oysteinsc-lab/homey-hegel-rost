@@ -1,11 +1,12 @@
-name: Homey CI and releases
+name: Publish and verify Röst Local v0.3.0-rc1
 
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
-  pull_request:
-  workflow_dispatch:
+    branches: ['release/verify-v0.3.0-rc1']
+
+env:
+  SOURCE: '0e163adf3d893f56aa9664400a2e0442b7e6def0'
+  TAG: v0.3.0-rc1
 
 permissions:
   contents: read
@@ -19,6 +20,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: '0e163adf3d893f56aa9664400a2e0442b7e6def0'
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -26,7 +28,9 @@ jobs:
       - name: Test against local TCP simulator
         run: npm test
       - name: Assemble installation ZIP
-        run: bash scripts/package.sh
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          GITHUB_REF_TYPE=tag GITHUB_REF_NAME="$TAG" bash scripts/package.sh
       - name: Validate and build the unpacked app
         run: |
           mkdir -p "$RUNNER_TEMP/check"
@@ -45,7 +49,7 @@ jobs:
 
   release:
     name: Publish tagged package
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    if: github.ref == 'refs/heads/release/verify-v0.3.0-rc1' && !github.event.deleted
     needs: check
     permissions:
       contents: write
@@ -61,11 +65,57 @@ jobs:
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           sha256sum -c SHA256SUMS.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$SOURCE"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Röst Lokal $TAG" --generate-notes "${flags[@]}" \
             "Rost-Lokal-${TAG#v}.zip" SHA256SUMS.txt
+
+  verify:
+    name: Download published assets and test on Windows
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check prerelease, assets and digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url > release.json
+          node -e "const r=require('./release.json'); console.log(r.url); if(r.isDraft || !r.isPrerelease || r.tagName!==process.env.TAG || r.assets.length!==2) process.exit(1)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          sha256sum -c SHA256SUMS.txt
+          sha256sum Rost-Lokal-0.3.0-rc1.zip
+          unzip -tq Rost-Lokal-0.3.0-rc1.zip
+      - name: Extract Windows package and check installer
+        shell: pwsh
+        run: |
+          Expand-Archive -Path Rost-Lokal-0.3.0-rc1.zip -DestinationPath unpacked
+          foreach ($file in 'Installer.cmd','LES-MEG.md','Rost/app.json','Rost/drivers/rost/pair/address.html') {
+            if (!(Test-Path "unpacked/$file")) { throw "Missing $file" }
+          }
+          if (!(Select-String -Path unpacked/Installer.cmd -SimpleMatch 'app install' -Quiet)) { throw 'Missing install command' }
+      - name: Run app tests from published ZIP
+        working-directory: unpacked/Rost
+        run: node --test test/rost.js
+      - name: Validate app on Windows
+        working-directory: unpacked/Rost
+        run: npx.cmd --yes homey@4.10.0 app validate --level publish
+      - name: Build app on Windows
+        working-directory: unpacked/Rost
+        run: npx.cmd --yes homey@4.10.0 app build
