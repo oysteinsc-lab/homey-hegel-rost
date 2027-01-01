@@ -1,0 +1,71 @@
+name: Homey CI and releases
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test, validate and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test against local TCP simulator
+        run: npm test
+      - name: Assemble installation ZIP
+        run: bash scripts/package.sh
+      - name: Validate and build the unpacked app
+        run: |
+          mkdir -p "$RUNNER_TEMP/check"
+          unzip -q dist/*.zip -d "$RUNNER_TEMP/check"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          cd "$RUNNER_TEMP/check/Rost"
+          npx --yes homey@4.10.0 app validate --level publish
+          npx --yes homey@4.10.0 app build
+      - name: Save tested package
+        uses: actions/upload-artifact@v6
+        with:
+          name: rost-local
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish tagged package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    needs: check
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: rost-local
+          path: dist
+      - name: Create GitHub Release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Röst Lokal $TAG" --generate-notes "${flags[@]}" \
+            "Rost-Lokal-${TAG#v}.zip" SHA256SUMS.txt

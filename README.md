@@ -38,3 +38,32 @@ The driver communicates directly with the configured IP and has no analytics.
 Remove addresses and login codes from bug reports.
 
 [Hegel Röst IP control protocol](https://support.hegel.com/component/jdownloads/send/3-files/16-roest-ip-control-codes)
+
+## Install a release
+
+Download the named Rost-Lokal ZIP from Releases and extract it completely.
+On Windows run Installer.cmd with Node.js 24 and npm installed. Confirm the
+selected Homey before installing. Alternatively, use the commands above from
+the extracted Rost directory. SHA256SUMS.txt contains the ZIP checksum.
+
+## CI and releases
+
+Pushes and pull requests run the TCP simulator tests, package the app and
+validate and build the extracted ZIP with Homey CLI 4.10.0. Download the
+rost-local artifact from a successful Actions run for 14 days. Run workflow
+(manual) checks the selected ref without publishing.
+
+To release, commit matching numeric X.Y.Z versions in app.json and package.json.
+After the checks pass on main, tag that commit and push the tag. For example:
+
+```sh
+git tag v0.3.0-rc1
+git push origin v0.3.0-rc1
+```
+
+Use a fresh tag for every release. The optional -alpha1, -beta1 and -rc1
+suffixes (also with a dot before the number) produce GitHub prereleases.
+A plain vX.Y.Z creates a regular release. A mismatched tag fails packaging.
+Only the tag release job gets write access. It uses the built-in GitHub token.
+No Homey credentials are needed. Releases do not install on your hub or
+submit to the Homey App Store.
