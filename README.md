@@ -19,7 +19,9 @@ npx --yes homey@4.10.0 app install
 ```
 
 Stop competing Hegel controllers before pairing. Add Röst Local in Homey,
-enter the amplifier's private IPv4 address and select the detected device.
+then choose your amplifier from the Bonjour/SSDP results. Homey must be on
+the same multicast network. Search again after startup or use manual IPv4
+entry if discovery is blocked. Paired units appear disabled.
 The probe reads power status without changing any controls. It checks
 the protocol, not the exact model. Reserve the address in DHCP.
 Existing installations with app ID no.schjetne.rost can be updated in place.
@@ -27,8 +29,12 @@ Do not uninstall or use --clean if you want to retain your devices.
 
 ## Controls
 
-Power, mute, volume, input and Flow support. Choose Active input as the
-status indicator in device settings. The default polling interval is 10 seconds.
+Power, mute, volume, input and Flow support. Try Input and volume, Active input or Volume level
+in the tile status indicator menu. Input and volume also shows mute and power off.
+Volume level retains the last reading in standby. The Homey client controls tile options.
+Existing devices keep their class. If the selector is missing, try Advanced settings >
+Device class for tile > Amplifier, or Other. Check class-dependent Flows before
+switching because Homey may break them. New pairings use Amplifier. The default polling interval is 10 seconds.
 The volume buttons request one percentage point from the current reading.
 The amplifier can round values. Homey limits requested increases to 60% by
 default (configurable 1–99%). This is not a hardware limiter. Previously

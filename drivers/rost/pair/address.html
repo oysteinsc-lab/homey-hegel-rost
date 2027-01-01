@@ -1,22 +1,83 @@
-<form class="homey-form" id="rost-form">
-  <label class="homey-form-label" for="host">Hegel Röst · IPv4</label>
-  <input class="homey-form-input" id="host" required type="text" autocapitalize="off" autocomplete="off" placeholder="192.168.x.x">
-  <p id="notice" role="alert"></p>
-  <button class="homey-button-primary-full" id="probe" type="submit">Test / Connect</button>
-</form>
+<style>
+#rost {display:grid;gap:12px}
+#rost button {width:100%;cursor:pointer}
+#found {display:grid;gap:8px}
+#found:empty {display:none}
+#found button {display:flex;justify-content:space-between;align-items:center;text-align:left;padding:14px;border-radius:12px;border:1px solid #80808055;background:transparent;color:inherit;font:inherit}
+#found button:disabled {opacity:.7;cursor:default}
+#rost small {display:block;opacity:.8;font-size:13px;margin-top:3px}
+#rost details {border-top:1px solid #80808055;padding-top:14px}
+#rost summary {cursor:pointer}
+#rost form {margin-top:12px;display:grid;gap:10px}
+#problem:empty {display:none}
+</style>
+<section id="rost">
+  <strong>Hegel Röst</strong>
+  <div role="status" id="notice"></div>
+  <div id="found"></div>
+  <button type="button" class="homey-button-secondary-full" id="scan">Søk på nytt</button>
+  <details id="manual">
+    <summary id="manual-title">Oppgi IP-adresse manuelt</summary>
+    <form class="homey-form" id="rost-form">
+      <label class="homey-form-label" for="host">IPv4</label>
+      <input class="homey-form-input" id="host" required type="text" autocapitalize="off" autocomplete="off" placeholder="192.168.x.x">
+      <button class="homey-button-primary-full" id="probe" type="submit">Koble til</button>
+    </form>
+  </details>
+  <div role="alert" id="problem"></div>
+</section>
 <script>
-document.getElementById('rost-form').onsubmit = async event => {
-  event.preventDefault();
-  const button = document.getElementById('probe');
-  const notice = document.getElementById('notice');
-  button.disabled = true;
-  notice.textContent = '…';
-  try {
-    await Homey.emit('address', document.getElementById('host').value);
-    await Homey.showView('list_devices');
-  } catch (error) {
-    notice.textContent = error.message || String(error);
-    button.disabled = false;
+(() => {
+  const el = id => document.getElementById(id);
+  const no = /^(nb|nn|no)/i.test(typeof Homey.getLanguage === 'function' ? Homey.getLanguage() : navigator.language);
+  const t = (n,e) => no ? n : e;
+  el('scan').textContent=t('Søk på nytt','Search again');
+  el('manual-title').textContent=t('Oppgi IP-adresse manuelt','Enter IP address manually');
+  el('probe').textContent=t('Koble til','Connect');
+  let busy=false;
+  async function connect(host) {
+    if (busy) return;
+    busy=true;
+    el('problem').textContent=t('Sjekker forbindelsen …','Checking connection …');
+    try {
+      await Homey.emit('address',host);
+      el('problem').textContent='';
+      await Homey.showView('list_devices');
+    } catch (err) {
+      el('problem').textContent=err.message || String(err);
+    } finally {busy=false;}
   }
-};
+  async function scan() {
+    if(busy || el('scan').disabled) return;
+    el('scan').disabled=true;
+    el('found').replaceChildren();
+    el('problem').textContent='';
+    el('notice').textContent=t('Søker på lokalnettet …','Searching the local network …');
+    try {
+      const devices=await Homey.emit('discover');
+      el('notice').textContent=devices.length ? t('Velg din Röst blant treffene.','Choose your Röst from the results.') :
+        t('Ingen treff. Sjekk at forsterkeren er på og på samme nett som Homey.','No results. Check power and the connection to the same network as Homey.');
+      for (const {host,paired} of devices) {
+        const button=document.createElement('button');
+        button.type='button';
+        const label=document.createElement('span');
+        label.textContent='Hegel';
+        const ip=document.createElement('small');
+        ip.textContent=host;
+        label.append(ip);
+        button.append(label,paired?t('Allerede lagt til','Already paired'):t('Velg','Select'));
+        button.disabled=paired;
+        button.onclick=()=>connect(host);
+        el('found').append(button);
+      }
+      if (!devices.length) el('manual').open=true;
+    } catch(err) {
+      el('notice').textContent=t('Kunne ikke søke. Prøv igjen eller oppgi adressen.','Search failed. Retry or enter an address.');
+      el('manual').open=true;
+    } finally {el('scan').disabled=false;}
+  }
+  el('scan').onclick=scan;
+  el('rost-form').onsubmit=e=>{e.preventDefault();connect(el('host').value);};
+  scan();
+})();
 </script>

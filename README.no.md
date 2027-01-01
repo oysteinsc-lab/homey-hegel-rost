@@ -1,9 +1,17 @@
 # Röst Lokal for Homey Pro
 
 Uavhengig app for Hegel Röst. Styr volum, inngang, demping og av/på over lokalnettet.
-Legg til enheten med forsterkerens lokale IPv4-adresse. Appen tester forbindelsen på
+Ved parkobling søker appen automatisk via Bonjour og SSDP. Velg forsterkeren
+fra listen. Homey og Röst må være på samme nett med multicast. Velg Søk på nytt
+eller oppgi IP-adressen manuelt hvis du ikke får treff. Enheter som allerede
+er lagt til vises uten å kunne velges på nytt. Appen tester forbindelsen på
 TCP-port 50001. Stopp andre styringsapper for Hegel hvis forbindelsen avvises.
-Velg Aktiv inngang som statusindikator i enhetsinnstillingene.
+Se etter Inngang og volum, Aktiv inngang eller Volumnivå under Statusindikator.
+Kombinert status viser også demping og Av. Volumnivå beholder siste verdi i hvile.
+Homey avgjør hvilke felt som kan vises. Hvis valget mangler, prøv Avanserte
+innstillinger → Enhetsklasse for kortet → Forsterker, eventuelt Annet.
+Sjekk først Flows som er knyttet til klassen. Klassebytte kan bryte disse.
+Oppdateringen beholder eksisterende klasse. Nye enheter bruker Forsterker.
 
 Standardgrensen for volumøkninger fra Homey er 60 %. Den kan justeres fra 1 til 99 %.
 Grensen gjelder bare kommandoer fra appen. Test inngangene med lavt volum.

@@ -15,8 +15,9 @@ module.exports = class RostDevice extends Homey.Device {
         await this.setSettings({limit:limit === 30 ? 60 : 99});
       await this.setStoreValue('migratedLimit020',true);
     }
-    if (!this.hasCapability('measure_rost_input'))
-      await this.addCapability('measure_rost_input');
+    for (const id of ['measure_rost_status','measure_rost_input','measure_rost_volume']) {
+      if (!this.hasCapability(id)) await this.addCapability(id);
+    }
     const options = this.getCapabilityOptions('volume_set') || {};
     if (options.step !== 0.01)
       await this.setCapabilityOptions('volume_set',{...options,step:0.01});
@@ -52,13 +53,23 @@ module.exports = class RostDevice extends Homey.Device {
           if (this.getCapabilityValue(cap) !== value)
             await this.setCapabilityValue(cap,value);
         }
-        if (state.p !== undefined || state.i !== undefined) {
+        {
           const powered = this.getCapabilityValue('onoff');
           const source = inputs.find(item => item.id === this.getCapabilityValue('rost_input'));
           const label = this.homey.__(powered === false ? {no:'Av',en:'Off'} :
             source ? source.title : {no:'Ukjent',en:'Unknown'});
-          if (label !== this.getCapabilityValue('measure_rost_input'))
-            await this.setCapabilityValue('measure_rost_input',label);
+          const level = this.getCapabilityValue('volume_set');
+          const percent = Number.isFinite(level) ? Math.round(100*level) : null;
+          const muted = this.getCapabilityValue('volume_mute');
+          const values = {
+            measure_rost_input: label,
+            measure_rost_status: !powered || percent === null ? label :
+              label + ' · ' + percent + ' %' + (muted ? ' · Mute' : '')
+          };
+          if (percent !== null) values.measure_rost_volume = percent;
+          for (const [id,value] of Object.entries(values)) {
+            if (this.getCapabilityValue(id) !== value) await this.setCapabilityValue(id,value);
+          }
         }
         this.failures = 0;
         if (!this.getAvailable()) await this.setAvailable();
@@ -76,7 +87,13 @@ module.exports = class RostDevice extends Homey.Device {
   refresh() { return this.transact(() => this.client.status(),true); }
   send(key,value) { return this.transact(() => this.client.write(key,value)); }
   selectInput(source) { return this.send('i',Number(source)); }
-  async onSettings({newSettings}) { validate(newSettings); this.schedule(1000); }
+  async onSettings({newSettings,changedKeys}) {
+    validate(newSettings);
+    const choice = newSettings.display_class;
+    if (changedKeys.includes('display_class') && ['amplifier','other','speaker'].includes(choice) &&
+        this.getClass() !== choice) await this.setClass(choice);
+    this.schedule(1000);
+  }
   async onDeleted() { this.stopped = true; this.schedule(0); }
   async onUninit() { this.stopped = true; this.schedule(0); }
 };

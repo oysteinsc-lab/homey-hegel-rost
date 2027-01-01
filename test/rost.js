@@ -80,9 +80,11 @@ test('Röst over TCP',async t => {
     Module._load=original;
     const caps={},listeners={},store={},options={};
     const added=[];
+    let deviceClass='speaker';
 
     const d=Object.assign(new Device(),{
       homey:{__:labels=>labels.no},
+      getClass:()=>deviceClass,setClass:v=>{deviceClass=v;},
       getStoreValue:k=>store[k],setStoreValue:(k,v)=>{store[k]=v;},
       hasCapability:k=>added.includes(k),addCapability:k=>added.push(k),
       getCapabilityOptions:k=>options[k],setCapabilityOptions:(k,v)=>{options[k]=v;},
@@ -97,11 +99,18 @@ test('Röst over TCP',async t => {
     config.limit=30;
     await d.onInit();
     assert.equal(config.limit,30);
-    assert.deepEqual(added,['measure_rost_input']);
+    assert.equal(deviceClass,'speaker');
+    await d.onSettings({newSettings:{...config,display_class:'amplifier'},changedKeys:['display_class']});
+    assert.equal(deviceClass,'amplifier');
+    assert.deepEqual(added,['measure_rost_status','measure_rost_input','measure_rost_volume']);
     config.limit=60;
     d.client=client;
     await d.refresh();
     assert.equal(caps.volume_set,0.19);
+    assert.equal(caps.measure_rost_volume,19);
+    assert.equal(caps.measure_rost_status,'Optisk 2 · 19 % · Mute');
+    await listeners.volume_mute(false);
+    assert.equal(caps.measure_rost_status,'Optisk 2 · 19 %');
     await listeners.volume_set(0.18);
     assert.equal(state.v,18);
     assert.equal(caps.volume_set,0.18);
@@ -111,7 +120,10 @@ test('Röst over TCP',async t => {
     assert.equal(caps.measure_rost_input,'Optisk 2');
     await listeners.rost_input('5');
     assert.equal(caps.measure_rost_input,'Optisk 1');
+    assert.equal(caps.measure_rost_status,'Optisk 1 · 17 %');
+    assert.equal(caps.measure_rost_volume,17);
     await listeners.onoff(false);
+    assert.equal(caps.measure_rost_status,'Av');
     assert.equal(caps.measure_rost_input,'Av');
     await listeners.onoff(true);
     assert.equal(caps.measure_rost_input,'Optisk 1');
@@ -143,6 +155,7 @@ test('Pairing validates addresses, reads power and only lists confirmed devices'
   try {Driver=require('../drivers/rost/driver');} finally {Module._load=original;}
   const driver=new Driver();
   driver.getDevices=()=>[{getSetting:()=> '10.0.0.2'}];
+  driver.homey=fakeDiscovery({'rost-raop':[{address:'10.0.0.2',name:'Rost Stue'},{address:'10.0.0.3',name:'Röst'}]});
   const h={};
   await driver.onPair({setHandler:(k,fn)=>{h[k]=fn;}});
   const run=Rost.prototype.run;
@@ -150,6 +163,7 @@ test('Pairing validates addresses, reads power and only lists confirmed devices'
   Rost.prototype.run=async function(fn){return fn(k=>{commands.push(k);return 1;});};
   try {
     assert.deepEqual(await h.list_devices(),[]);
+    assert.deepEqual(await h.discover(),[{host:'10.0.0.2',paired:true},{host:'10.0.0.3',paired:false}]);
     await assert.rejects(h.address('invalid'));
     await assert.rejects(h.address('10.0.0.2'));
     await h.address(' 10.0.0.3 ');
@@ -159,4 +173,27 @@ test('Pairing validates addresses, reads power and only lists confirmed devices'
     await assert.rejects(h.address('10.0.0.4'));
     assert.deepEqual(await h.list_devices(),[]);
   } finally { Rost.prototype.run=run; }
+});
+
+const {discover,description} = require('../lib/discovery');
+function fakeDiscovery(data) {
+  return {discovery:{getStrategy:id=>({getDiscoveryResults:()=>data[id]||{}})}};
+}
+test('Bonjour combines duplicate results and ignores unrelated speakers',async()=>{
+  const data={'rost-raop':[{address:'10.0.0.4',fullname:'ABCD@Rost Stue._raop._tcp.local'},{address:'10.0.0.5',name:'Frost'},{address:'10.0.0.6',txt:{am:'Hegel H390'}}],
+    'rost-airplay':[{address:'10.0.0.4',txt:{model:'Hegel Röst'}},{address:'10.0.0.7',txt:{model:'Roest'}}]};
+  assert.deepEqual(await discover(fakeDiscovery(data)),[{host:'10.0.0.4'},{host:'10.0.0.7'}]);
+});
+test('SSDP uses metadata even for renamed devices and tolerates missing descriptions',async()=>{
+  const results=[2,3,4].map(n=>({address:'10.0.0.'+n,headers:{location:'http://10.0.0.'+n+'/desc'}}));
+  const found=await discover(fakeDiscovery({'rost-renderer':results}),async host=>{
+    if(host==='10.0.0.3') throw new Error('offline');
+    return host==='10.0.0.2'?'<manufacturer>Hegel Music Systems</manufacturer><modelName>Röst</modelName>':'<modelName>TV</modelName>';
+  });
+  assert.deepEqual(found,[{host:'10.0.0.2'}]);
+});
+test('SSDP rejects off-device locations, invalid protocols and non-local hosts',async()=>{
+  for (const url of ['http://10.0.0.4/info','ftp://10.0.0.3/info','http://name@10.0.0.3/info'])
+    await assert.rejects(description('10.0.0.3',url),/Invalid SSDP/);
+  assert.deepEqual(await discover(fakeDiscovery({'rost-raop':[{address:'203.0.113.1',name:'Hegel Röst'}]})),[]);
 });

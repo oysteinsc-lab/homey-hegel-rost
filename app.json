@@ -1,6 +1,6 @@
 {
   "id": "no.schjetne.rost",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "compatibility": ">=12.4.0",
   "sdk": 3,
   "platforms": [
@@ -113,6 +113,36 @@
       "setable": false,
       "uiComponent": "sensor",
       "insights": false
+    },
+    "measure_rost_status": {
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "type": "string",
+      "title": {
+        "no": "Inngang og volum",
+        "en": "Input and volume"
+      }
+    },
+    "measure_rost_volume": {
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "type": "number",
+      "title": {
+        "no": "Volumnivå",
+        "en": "Volume level"
+      },
+      "units": {
+        "en": "%",
+        "no": "%"
+      },
+      "min": 0,
+      "max": 100,
+      "decimals": 0,
+      "step": 1
     }
   },
   "flow": {
@@ -231,7 +261,7 @@
         "no": "Röst Lokal",
         "en": "Röst Local"
       },
-      "class": "speaker",
+      "class": "amplifier",
       "connectivity": [
         "lan"
       ],
@@ -242,7 +272,9 @@
         "volume_down",
         "volume_up",
         "rost_input",
-        "measure_rost_input"
+        "measure_rost_status",
+        "measure_rost_input",
+        "measure_rost_volume"
       ],
       "images": {
         "small": "/drivers/rost/assets/images/small.png",
@@ -301,6 +333,49 @@
           "min": 5,
           "max": 120,
           "step": 1
+        },
+        {
+          "id": "display_class",
+          "type": "dropdown",
+          "label": {
+            "no": "Enhetsklasse for kortet",
+            "en": "Device class for tile"
+          },
+          "hint": {
+            "no": "Bytte kan bryte Flows som bruker enhetsklassen. Prøv Forsterker hvis statusindikatoren er låst.",
+            "en": "Changing class can break class-dependent Flows. Try Amplifier if the status indicator is locked."
+          },
+          "value": "keep",
+          "values": [
+            {
+              "id": "keep",
+              "label": {
+                "no": "Behold gjeldende klasse",
+                "en": "Keep current class"
+              }
+            },
+            {
+              "id": "amplifier",
+              "label": {
+                "no": "Forsterker",
+                "en": "Amplifier"
+              }
+            },
+            {
+              "id": "other",
+              "label": {
+                "no": "Annet",
+                "en": "Other"
+              }
+            },
+            {
+              "id": "speaker",
+              "label": {
+                "no": "Høyttaler",
+                "en": "Speaker"
+              }
+            }
+          ]
         }
       ],
       "capabilitiesOptions": {
@@ -309,5 +384,41 @@
         }
       }
     }
-  ]
+  ],
+  "discovery": {
+    "rost-renderer": {
+      "type": "ssdp",
+      "ssdp": {
+        "search": "urn:schemas-upnp-org:device:MediaRenderer:1"
+      },
+      "id": "{{headers.usn}}",
+      "conditions": [
+        [
+          {
+            "field": "headers.st",
+            "match": {
+              "type": "string",
+              "value": "urn:schemas-upnp-org:device:MediaRenderer:1"
+            }
+          }
+        ]
+      ]
+    },
+    "rost-raop": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "raop",
+        "protocol": "tcp"
+      },
+      "id": "{{fullname}}"
+    },
+    "rost-airplay": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "airplay",
+        "protocol": "tcp"
+      },
+      "id": "{{fullname}}"
+    }
+  }
 }
