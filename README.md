@@ -2,7 +2,7 @@
 
 An independent community integration for the Hegel Röst integrated amplifier.
 Not affiliated with Hegel or Athom. Local TCP control on port 50001.
-The first community build is a candidate for testing. It has not been certified by Athom.
+Version 0.3.1 is the first stable GitHub release. The app has not been certified by Athom.
 
 ## Install from source
 
@@ -18,7 +18,7 @@ npx --yes homey@4.10.0 select
 npx --yes homey@4.10.0 app install
 ```
 
-Stop competing Hegel controllers before pairing. Add Röst Local in Homey,
+Stop competing Hegel controllers before pairing. Add Hegel Röst Local in Homey,
 then choose your amplifier from the Bonjour/SSDP results. Homey must be on
 the same multicast network. Search again after startup or use manual IPv4
 entry if discovery is blocked. Paired units appear disabled.
@@ -63,8 +63,8 @@ To release, commit matching numeric X.Y.Z versions in app.json and package.json.
 After the checks pass on main, tag that commit and push the tag. For example:
 
 ```sh
-git tag v0.3.0-rc1
-git push origin v0.3.0-rc1
+git tag v0.3.2-rc1
+git push origin v0.3.2-rc1
 ```
 
 Use a fresh tag for every release. The optional -alpha1, -beta1 and -rc1

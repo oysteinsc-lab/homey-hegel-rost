@@ -15,7 +15,7 @@ Oppdateringen beholder eksisterende klasse. Nye enheter bruker Forsterker.
 
 Standardgrensen for volumøkninger fra Homey er 60 %. Den kan justeres fra 1 til 99 %.
 Grensen gjelder bare kommandoer fra appen. Test inngangene med lavt volum.
-Se README.md for installasjonskommandoer. Dette er en testversjon.
+Se README.md for installasjonskommandoer. Versjon 0.3.1 er første ordinære GitHub-utgivelse. Appen er ennå ikke sertifisert av Athom.
 
 ## Installasjon fra GitHub Releases
 
@@ -29,6 +29,6 @@ undermappen Rost og følger README.md.
 ## Automatiske tester og utgivelser
 
 GitHub Actions tester og bygger pakken ved push og pull requests.
-Pakken kan lastes ned fra Actions i 14 dager. En tagg som v0.3.0-rc1
-gir en forhåndsutgave under Releases. Bruk v0.3.0 for ordinær utgivelse.
+Pakken kan lastes ned fra Actions i 14 dager. En tagg som v0.3.2-rc1
+gir en forhåndsutgave under Releases. Bruk v0.3.2 for ordinær utgivelse.
 Tallene må samsvare med app.json og package.json. Se README.md for kommandoer.

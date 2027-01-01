@@ -26,7 +26,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/Rost"
 # Explicit inputs keep local configuration, VCS data and build output out of releases.
-cp -R app.js app.json package.json drivers assets lib test README.md README.no.md LICENSE .homeyignore "$stage/Rost/"
+cp -R app.js app.json package.json drivers assets lib test README.md README.no.md README.txt README.no.txt .homeychangelog.json LICENSE .homeyignore "$stage/Rost/"
 sed 's/\r$//;s/$/\r/' scripts/Installer.cmd > "$stage/Installer.cmd"
 cp README.no.md "$stage/LES-MEG.md"
 if find "$stage" -type l | grep -q .; then
